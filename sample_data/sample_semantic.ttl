@@ -1,0 +1,21 @@
+@prefix ex: <http://semanticdq.org/example/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+ex:Dataset a rdfs:Class .
+ex:Organization a rdfs:Class .
+ex:publishedBy a owl:ObjectProperty ;
+    rdfs:domain ex:Dataset ;
+    rdfs:range ex:Organization .
+ex:hasIdentifier a owl:FunctionalProperty .
+
+ex:SemanticWebCorpus a ex:Dataset ;
+    ex:hasIdentifier "DS-001" ;
+    ex:publishedBy ex:OpenDataLab .
+
+ex:OpenDataLab a ex:Organization ;
+    rdfs:label "Open Data Lab" .
+
+ex:LegacyUnlabeledEntity a ex:Dataset ;
+    ex:publishedBy ex:MissingPublisherNode .

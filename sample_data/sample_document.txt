@@ -1,0 +1,8 @@
+Generative AI-Driven Data Quality Assessment for Semantic Web Applications
+
+Semantic Web applications rely on clean RDF triples, valid SHACL shapes, and consistent entity identifiers.
+Semantic Web applications rely on clean RDF triples, valid SHACL shapes, and consistent entity identifiers.
+
+Contact:   data-steward@semanticdq.org
+Project Lead:  Dr. Elena Vance
+Irregular   spacing    appears   in   this   line.

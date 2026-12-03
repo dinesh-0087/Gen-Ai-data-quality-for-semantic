@@ -1,0 +1,8 @@
+id,full_name,email,department,joined_date,score
+101,Alice Johnson,alice@example.org,  engineering ,2024/03/15,92
+101,Alice Johnson,alice@example.org,  engineering ,2024/03/15,92
+102,Bob Smith,invalid-email-format,Engineering,not-a-date,81
+103,Carol Lee,carol@example.org,ENGINEERING,2024-06-01,
+104,David Kim,david@example.org,Data Science,2024-07-20,999
+105,Eva Patel,eva@example.org,Data Science,2024-08-12,88
+106,Frank Wu,frank@example.org,Engineering,2024-09-01,85
