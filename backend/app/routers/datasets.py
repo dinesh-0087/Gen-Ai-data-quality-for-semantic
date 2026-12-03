@@ -278,7 +278,10 @@ def rerun_profile(dataset_id: str, user: dict = Depends(require_roles({"ADMIN", 
     file_path = resolve_private_path(ds["storage_bucket"], ds["storage_path"])
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="Original dataset file missing from private storage.")
-    profile = profile_dataset_file(file_path, ds["file_category"], ds["file_format"])
+    try:
+        profile = profile_dataset_file(file_path, ds["file_category"], ds["file_format"])
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Profiling failed: {exc}")
     with db_session() as conn:
         conn.execute(
             """

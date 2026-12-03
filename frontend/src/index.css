@@ -2,31 +2,150 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Light Theme: Warm Matte Off-White Glassmorphism */
+  --matte-bg: 246 245 241;
+  --matte-surface: 250 249 246;
+  --matte-subtle: 239 236 230;
+  --matte-border: 227 223 215;
+
+  --ink-950: 20 24 32;
+  --ink-900: 31 36 45;
+  --ink-800: 46 53 66;
+  --ink-700: 65 74 90;
+  --ink-600: 88 98 116;
+  --ink-500: 114 124 142;
+  --ink-400: 149 158 174;
+  --ink-300: 188 195 207;
+
+  --accent-blue: 74 107 148;
+  --accent-blue-hover: 61 90 126;
+  --accent-blue-soft: 235 240 247;
+  --accent-lavender: 121 112 166;
+  --accent-lavender-hover: 102 93 145;
+  --accent-lavender-soft: 241 239 248;
+
+  --status-success: 46 125 91;
+  --status-success-soft: 235 246 240;
+  --status-warning: 166 110 30;
+  --status-warning-soft: 251 244 232;
+  --status-danger: 180 68 76;
+  --status-danger-soft: 252 238 239;
+  --status-info: 74 107 148;
+  --status-info-soft: 235 240 247;
+
+  --shadow-glass: 0 4px 20px -4px rgba(25, 34, 48, 0.06), 0 1px 3px rgba(25, 34, 48, 0.03);
+  --shadow-glass-hover: 0 8px 28px -6px rgba(74, 107, 148, 0.12), 0 2px 6px rgba(25, 34, 48, 0.04);
+  --shadow-soft-sm: 0 1px 2px rgba(25, 34, 48, 0.05);
+}
+
+:root.dark {
+  /* Dark Theme: Obsidian Matte Slate Glassmorphism */
+  --matte-bg: 11 15 23;
+  --matte-surface: 19 25 36;
+  --matte-subtle: 27 35 50;
+  --matte-border: 42 53 74;
+
+  --ink-950: 248 250 252;
+  --ink-900: 235 240 248;
+  --ink-800: 209 219 233;
+  --ink-700: 177 190 210;
+  --ink-600: 145 160 184;
+  --ink-500: 115 130 155;
+  --ink-400: 88 103 128;
+  --ink-300: 61 75 97;
+
+  --accent-blue: 108 153 230;
+  --accent-blue-hover: 128 169 238;
+  --accent-blue-soft: 25 40 66;
+  --accent-lavender: 158 148 214;
+  --accent-lavender-hover: 175 166 226;
+  --accent-lavender-soft: 36 33 62;
+
+  --status-success: 74 202 135;
+  --status-success-soft: 20 46 36;
+  --status-warning: 240 180 68;
+  --status-warning-soft: 49 38 19;
+  --status-danger: 240 107 118;
+  --status-danger-soft: 54 24 30;
+  --status-info: 108 153 230;
+  --status-info-soft: 25 40 66;
+
+  --shadow-glass: 0 8px 30px -6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-glass-hover: 0 12px 34px -6px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(108, 153, 230, 0.16);
+  --shadow-soft-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
 @layer base {
   body {
-    background-color: #f6f5f1;
+    background-color: rgb(var(--matte-bg));
     background-image:
-      radial-gradient(at 10% 10%, rgba(121, 112, 166, 0.05) 0px, transparent 48%),
-      radial-gradient(at 90% 15%, rgba(74, 107, 148, 0.06) 0px, transparent 45%);
+      radial-gradient(at 10% 10%, rgba(121, 112, 166, 0.06) 0px, transparent 48%),
+      radial-gradient(at 90% 15%, rgba(74, 107, 148, 0.07) 0px, transparent 45%);
     background-attachment: fixed;
-    color: #1f242d;
+    color: rgb(var(--ink-900));
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(at 12% 12%, rgba(108, 153, 230, 0.09) 0px, transparent 48%),
+      radial-gradient(at 88% 18%, rgba(158, 148, 214, 0.08) 0px, transparent 45%),
+      radial-gradient(at 50% 95%, rgba(30, 58, 102, 0.08) 0px, transparent 50%);
+  }
+
+  /* Ensure form controls inherit matte glass styling cleanly in both modes */
+  .dark input,
+  .dark select,
+  .dark textarea {
+    color: rgb(var(--ink-900));
   }
 }
 
 @layer components {
   .glass-card {
     background: rgba(255, 255, 255, 0.80);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(203, 198, 189, 0.55);
-    box-shadow: 0 4px 20px -4px rgba(25, 34, 48, 0.06), 0 1px 3px rgba(25, 34, 48, 0.03);
+    box-shadow: var(--shadow-glass);
+  }
+
+  .dark .glass-card {
+    background: rgba(19, 25, 38, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.15);
   }
 
   .glass-panel {
     background: rgba(250, 249, 246, 0.86);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgba(203, 198, 189, 0.50);
+  }
+
+  .dark .glass-panel {
+    background: rgba(13, 18, 28, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+  }
+
+  /* Adapt frosted white utility surfaces cleanly when dark mode is active */
+  .dark .bg-white {
+    background-color: rgba(20, 27, 40, 0.90);
+  }
+  .dark .bg-white\/90 {
+    background-color: rgba(20, 27, 40, 0.88);
+  }
+  .dark .bg-white\/80 {
+    background-color: rgba(22, 30, 44, 0.80);
+  }
+  .dark .bg-white\/70 {
+    background-color: rgba(22, 30, 44, 0.70);
+  }
+  .dark .bg-white\/60 {
+    background-color: rgba(22, 30, 44, 0.60);
+  }
+  .dark .hover\:bg-white\/70:hover {
+    background-color: rgba(34, 44, 64, 0.72);
   }
 }
 
@@ -40,10 +159,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cfc9be;
+  background: rgba(149, 158, 174, 0.45);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #aeb5c2;
+  background: rgba(149, 158, 174, 0.7);
 }

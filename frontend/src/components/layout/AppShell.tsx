@@ -21,8 +21,11 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../../contexts/ThemeContext';
 import { Badge, cn } from '../ui/DesignSystem';
 
 export const NAV_ITEMS = [
@@ -45,6 +48,7 @@ export const NAV_ITEMS = [
 
 export const AppShell: React.FC = () => {
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -164,6 +168,25 @@ export const AppShell: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to Warm Light UI' : 'Switch to Obsidian Dark UI'}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-matte-border bg-matte-surface/90 text-xs font-medium text-ink-700 hover:text-ink-900 hover:border-accent-blue/40 transition-colors shadow-soft-sm"
+            >
+              {theme === 'dark' ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-status-warning" />
+                  <span className="hidden sm:inline">Light</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5 text-accent-lavender" />
+                  <span className="hidden sm:inline">Dark</span>
+                </>
+              )}
+            </button>
             <Badge tone="lavender" className="hidden md:inline-flex">
               Open-Source AI Layer
             </Badge>

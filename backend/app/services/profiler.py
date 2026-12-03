@@ -41,11 +41,37 @@ def _load_structured_dataframe(file_path: Path, fmt: str) -> pd.DataFrame:
     raise ValueError(f"Unsupported structured format: {fmt}")
 
 
+def is_real_numeric_series(series: pd.Series) -> bool:
+    """Return True only for genuine numeric dtypes, excluding bool / nullable boolean."""
+    if pd.api.types.is_bool_dtype(series):
+        return False
+    if not pd.api.types.is_numeric_dtype(series):
+        return False
+    sample = series.dropna().head(20)
+    if not sample.empty and any(isinstance(v, (bool, np.bool_)) for v in sample):
+        return False
+    return True
+
+
+def safe_float_series(series: pd.Series) -> pd.Series:
+    """Coerce numeric non-boolean series to finite float64 values for safe quantile/IQR ops."""
+    if not is_real_numeric_series(series):
+        return pd.Series([], dtype="float64")
+    nums = pd.to_numeric(series, errors="coerce").replace([np.inf, -np.inf], np.nan).dropna()
+    return nums.astype("float64")
+
+
 def _profile_structured(file_path: Path, fmt: str) -> dict[str, Any]:
     df = _load_structured_dataframe(file_path, fmt)
     total_records = int(len(df))
     total_columns = int(len(df.columns))
-    duplicate_rows = int(df.duplicated().sum()) if total_records > 0 else 0
+    if total_records > 0:
+        try:
+            duplicate_rows = int(df.duplicated().sum())
+        except TypeError:
+            duplicate_rows = int(df.astype(str).duplicated().sum())
+    else:
+        duplicate_rows = 0
 
     schema_info: list[dict[str, Any]] = []
     total_missing = 0
@@ -57,18 +83,22 @@ def _profile_structured(file_path: Path, fmt: str) -> dict[str, Any]:
         series = df[col]
         missing_count = int(series.isna().sum() + (series.dropna().astype(str).str.strip() == "").sum())
         non_null = series.dropna()
-        unique_count = int(non_null.nunique())
+        try:
+            unique_count = int(non_null.nunique())
+        except TypeError:
+            unique_count = int(non_null.astype(str).nunique())
         total_missing += missing_count
 
-        # Outlier detection via IQR for numeric columns
+        # Outlier detection via IQR strictly on non-boolean finite float64 numeric columns
         outlier_count = 0
-        if pd.api.types.is_numeric_dtype(series) and len(non_null) >= 4:
-            q1 = float(non_null.quantile(0.25))
-            q3 = float(non_null.quantile(0.75))
+        num_vals = safe_float_series(non_null)
+        if len(num_vals) >= 4:
+            q1 = float(num_vals.quantile(0.25))
+            q3 = float(num_vals.quantile(0.75))
             iqr = q3 - q1
             if iqr > 0:
                 lower, upper = q1 - 1.5 * iqr, q3 + 1.5 * iqr
-                outlier_count = int(((non_null < lower) | (non_null > upper)).sum())
+                outlier_count = int(((num_vals < lower) | (num_vals > upper)).sum())
         total_outliers += outlier_count
 
         # Invalid format heuristics based on column name
@@ -96,12 +126,14 @@ def _profile_structured(file_path: Path, fmt: str) -> dict[str, Any]:
             "invalid_format_count": invalid_fmt,
             "top_values": top_values,
         }
-        if pd.api.types.is_numeric_dtype(series) and len(non_null) > 0:
-            col_entry.update({
-                "min": float(non_null.min()),
-                "max": float(non_null.max()),
-                "mean": round(float(non_null.mean()), 4),
-            })
+        if len(num_vals) > 0:
+            vmin, vmax, vmean = float(num_vals.min()), float(num_vals.max()), float(num_vals.mean())
+            if all(np.isfinite(x) for x in (vmin, vmax, vmean)):
+                col_entry.update({
+                    "min": vmin,
+                    "max": vmax,
+                    "mean": round(vmean, 4),
+                })
         schema_info.append(col_entry)
 
     return {

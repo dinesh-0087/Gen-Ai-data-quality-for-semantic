@@ -19,6 +19,7 @@ export const DataProfilingPage: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string>(searchParams.get('dataset') || '');
   const [detail, setDetail] = useState<{ dataset: DatasetItem; profile: DatasetProfile | null } | null>(null);
   const [rerunning, setRerunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     dqApi.listDatasets().then((res) => {
@@ -27,7 +28,7 @@ export const DataProfilingPage: React.FC = () => {
       if (!selectedId && list.length > 0) {
         setSelectedId(list[0].id);
       }
-    });
+    }).catch((err: any) => setError(err?.message || 'Failed to load datasets.'));
   }, []);
 
   useEffect(() => {
@@ -35,15 +36,21 @@ export const DataProfilingPage: React.FC = () => {
       setDetail(null);
       return;
     }
-    dqApi.getDataset(selectedId).then((res) => setDetail({ dataset: res.dataset, profile: res.profile }));
+    setError(null);
+    dqApi.getDataset(selectedId)
+      .then((res) => setDetail({ dataset: res.dataset, profile: res.profile }))
+      .catch((err: any) => setError(err?.message || 'Failed to load dataset profile.'));
   }, [selectedId]);
 
   const handleRerun = async () => {
     if (!selectedId) return;
     setRerunning(true);
+    setError(null);
     try {
       const res = await dqApi.rerunProfile(selectedId);
       setDetail((prev) => (prev ? { ...prev, profile: res.profile } : prev));
+    } catch (err: any) {
+      setError(err?.message || 'Profiling failed.');
     } finally {
       setRerunning(false);
     }
@@ -88,11 +95,28 @@ export const DataProfilingPage: React.FC = () => {
         }
       />
 
+      {error && (
+        <div className="p-3 rounded-xl bg-status-danger-soft border border-status-danger/25 text-xs text-status-danger">
+          {error}
+        </div>
+      )}
+
       {!ds || !prof ? (
         <EmptyState
           icon={<ScanSearch className="w-6 h-6" />}
-          title="Select a dataset to inspect its profile"
-          description="Upload any supported file on the Universal Upload page to generate structural, semantic, or multimedia profiling metrics."
+          title={ds && !prof ? `Profile not generated yet for "${ds.original_filename}"` : 'Select a dataset to inspect its profile'}
+          description={
+            ds && !prof
+              ? 'Click Generate Profile Now to compute structural statistics, semantic triples, text extraction, or multimedia metrics.'
+              : 'Upload any supported file on the Universal Upload page to generate structural, semantic, or multimedia profiling metrics.'
+          }
+          action={
+            ds ? (
+              <Button size="sm" onClick={handleRerun} isLoading={rerunning} leftIcon={<RefreshCw className="w-3.5 h-3.5" />}>
+                Generate Profile Now
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <div className="space-y-6">

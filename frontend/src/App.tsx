@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 import { AppShell } from './components/layout/AppShell';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -46,39 +47,41 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 };
 
 export const App: React.FC = () => (
-  <BrowserRouter>
-    <AuthProvider>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route
-          path="/"
-          element={
-            <ProtectedRoute>
-              <AppShell />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="upload" element={<UniversalUploadPage />} />
-          <Route path="profiling" element={<DataProfilingPage />} />
-          <Route path="quality" element={<QualityAssessmentPage />} />
-          <Route path="knowledge-graph" element={<KnowledgeGraphPage />} />
-          <Route path="ai-analysis" element={<AIAnalysisPage />} />
-          <Route path="repair-studio" element={<AIRepairStudioPage />} />
-          <Route path="cleaning" element={<DocumentDatasetCleaningPage />} />
-          <Route path="enhance/image" element={<ImageEnhancementPage />} />
-          <Route path="enhance/audio" element={<AudioEnhancementPage />} />
-          <Route path="enhance/video" element={<VideoEnhancementPage />} />
-          <Route path="analytics" element={<QualityAnalyticsPage />} />
-          <Route path="reports" element={<ReportsExportsPage />} />
-          <Route path="history" element={<ProcessingHistoryPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Route>
-      </Routes>
-    </AuthProvider>
-  </BrowserRouter>
+  <ThemeProvider>
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="/dashboard" replace />} />
+            <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="upload" element={<UniversalUploadPage />} />
+            <Route path="profiling" element={<DataProfilingPage />} />
+            <Route path="quality" element={<QualityAssessmentPage />} />
+            <Route path="knowledge-graph" element={<KnowledgeGraphPage />} />
+            <Route path="ai-analysis" element={<AIAnalysisPage />} />
+            <Route path="repair-studio" element={<AIRepairStudioPage />} />
+            <Route path="cleaning" element={<DocumentDatasetCleaningPage />} />
+            <Route path="enhance/image" element={<ImageEnhancementPage />} />
+            <Route path="enhance/audio" element={<AudioEnhancementPage />} />
+            <Route path="enhance/video" element={<VideoEnhancementPage />} />
+            <Route path="analytics" element={<QualityAnalyticsPage />} />
+            <Route path="reports" element={<ReportsExportsPage />} />
+            <Route path="history" element={<ProcessingHistoryPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Route>
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  </ThemeProvider>
 );
 
 export default App;

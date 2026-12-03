@@ -17,7 +17,7 @@ from reportlab.pdfgen import canvas
 from ..db import db_session, utc_now
 from ..storage import resolve_private_path, save_private_bytes
 from .docx_helper import create_docx_bytes, extract_docx_content
-from .profiler import _load_structured_dataframe
+from .profiler import _load_structured_dataframe, is_real_numeric_series
 from .quality_engine import persist_quality_assessment, run_quality_assessment
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -85,8 +85,11 @@ def _repair_structured(
     uncertain = 0
 
     with db_session() as conn:
-        # 1. Exact duplicate rows
-        dup_mask = df.duplicated(keep="first")
+        # 1. Exact duplicate rows (guard nested JSON dicts/lists)
+        try:
+            dup_mask = df.duplicated(keep="first")
+        except TypeError:
+            dup_mask = df.astype(str).duplicated(keep="first")
         dup_count = int(dup_mask.sum())
         if dup_count > 0:
             df = df[~dup_mask].reset_index(drop=True)
@@ -232,11 +235,11 @@ def _repair_structured(
                         )
                     )
 
-            # Missing values: never fabricate identifiers/text; numeric median only if >= 5 non-null & non-ID
+            # Missing values: never fabricate identifiers/booleans/text; numeric median only if >= 5 non-null & non-ID
             missing_cnt = int(df[col].isna().sum())
             if missing_cnt > 0:
-                if pd.api.types.is_numeric_dtype(df[col]) and "id" not in col_low and df[col].notna().sum() >= 5:
-                    med = float(df[col].median())
+                if is_real_numeric_series(df[col]) and "id" not in col_low and df[col].notna().sum() >= 5:
+                    med = float(pd.to_numeric(df[col], errors="coerce").dropna().median())
                     df[col] = df[col].fillna(med)
                     ops.append(
                         _record_operation(

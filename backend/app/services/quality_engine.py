@@ -15,7 +15,7 @@ from pyshacl import validate as shacl_validate
 from rdflib import Graph, Literal, Namespace, OWL, RDF, RDFS, URIRef, XSD
 
 from ..db import db_session, row_to_dict, utc_now
-from .profiler import _load_structured_dataframe, profile_dataset_file
+from .profiler import _load_structured_dataframe, is_real_numeric_series, profile_dataset_file, safe_float_series
 
 QUALITY_DIMENSIONS = [
     "Completeness",
@@ -116,8 +116,11 @@ def _assess_structured(file_path: Path, fmt: str) -> dict[str, Any]:
         dim_scores, overall = _compute_dimension_scores(issues, applicable)
         return {"issues": issues, "dimension_scores": dim_scores, "overall_score": overall, "rules_executed": rules, "shacl_conforms": None, "shacl_report": None}
 
-    # 1. Duplicate rows
-    dup_count = int(df.duplicated().sum())
+    # 1. Duplicate rows (handle unhashable nested dicts/lists from JSON cleanly)
+    try:
+        dup_count = int(df.duplicated().sum())
+    except TypeError:
+        dup_count = int(df.astype(str).duplicated().sum())
     if dup_count > 0:
         issues.append(
             _make_issue(
@@ -153,7 +156,7 @@ def _assess_structured(file_path: Path, fmt: str) -> dict[str, Any]:
                     f"Column '{col_str}' has {missing_cnt} missing/blank value(s) ({round(missing_cnt / total_rows * 100, 1)}%).",
                     "",
                     "Apply justified imputation or flag unresolved missing values without fabricating facts.",
-                    auto_repairable=pd.api.types.is_numeric_dtype(s),
+                    auto_repairable=is_real_numeric_series(s),
                 )
             )
 
@@ -267,12 +270,13 @@ def _assess_structured(file_path: Path, fmt: str) -> dict[str, Any]:
                         )
                     )
 
-        # 5. Numeric IQR outliers
-        if pd.api.types.is_numeric_dtype(s) and len(non_null) >= 4:
-            q1, q3 = float(non_null.quantile(0.25)), float(non_null.quantile(0.75))
+        # 5. Numeric IQR outliers (strictly finite non-boolean numeric series)
+        num_vals = safe_float_series(non_null)
+        if len(num_vals) >= 4:
+            q1, q3 = float(num_vals.quantile(0.25)), float(num_vals.quantile(0.75))
             iqr = q3 - q1
             if iqr > 0:
-                outliers = non_null[(non_null < q1 - 1.5 * iqr) | (non_null > q3 + 1.5 * iqr)]
+                outliers = num_vals[(num_vals < q1 - 1.5 * iqr) | (num_vals > q3 + 1.5 * iqr)]
                 if len(outliers) > 0:
                     issues.append(
                         _make_issue(

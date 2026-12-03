@@ -3,6 +3,7 @@ import cytoscape from 'cytoscape';
 import { Share2, Search, ZoomIn, ZoomOut, Maximize2, Download, Play } from 'lucide-react';
 import { dqApi, getToken, buildApiUrl } from '../lib/api';
 import { DatasetItem } from '../types';
+import { useTheme } from '../contexts/ThemeContext';
 import {
   Badge,
   Button,
@@ -14,6 +15,7 @@ import {
 } from '../components/ui/DesignSystem';
 
 export const KnowledgeGraphPage: React.FC = () => {
+  const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const cyRef = useRef<cytoscape.Core | null>(null);
 
@@ -88,6 +90,7 @@ export const KnowledgeGraphPage: React.FC = () => {
         })),
     ];
 
+    const isDark = theme === 'dark';
     const cy = cytoscape({
       container: containerRef.current,
       elements,
@@ -97,39 +100,39 @@ export const KnowledgeGraphPage: React.FC = () => {
           style: {
             label: 'data(label)',
             'font-size': '10px',
-            color: '#1f242d',
+            color: isDark ? '#E2E8F0' : '#1f242d',
             'text-valign': 'bottom',
             'text-margin-y': 4,
-            'background-color': '#4A6B94',
+            'background-color': isDark ? '#6C99E6' : '#4A6B94',
             width: 28,
             height: 28,
             'border-width': 2,
-            'border-color': '#ffffff',
+            'border-color': isDark ? '#131924' : '#ffffff',
           },
         },
         {
           selector: 'node[is_ai = "yes"]',
           style: {
-            'background-color': '#7970A6',
+            'background-color': isDark ? '#9E94D6' : '#7970A6',
             'border-style': 'dashed',
-            'border-color': '#414A5A',
+            'border-color': isDark ? '#CBD5E1' : '#414A5A',
           },
         },
         {
           selector: 'node[status = "DUPLICATE_CANDIDATE"]',
-          style: { 'background-color': '#A66E1E' },
+          style: { 'background-color': isDark ? '#F0B444' : '#A66E1E' },
         },
         {
           selector: 'edge',
           style: {
             width: 1.5,
-            'line-color': '#959EAE',
-            'target-arrow-color': '#959EAE',
+            'line-color': isDark ? '#64748B' : '#959EAE',
+            'target-arrow-color': isDark ? '#64748B' : '#959EAE',
             'target-arrow-shape': 'triangle',
             'curve-style': 'bezier',
             label: 'data(label)',
             'font-size': '9px',
-            color: '#586274',
+            color: isDark ? '#94A3B8' : '#586274',
           },
         },
         {
@@ -161,7 +164,7 @@ export const KnowledgeGraphPage: React.FC = () => {
       cy.destroy();
       cyRef.current = null;
     };
-  }, [kgBundle, filteredEntities]);
+  }, [kgBundle, filteredEntities, theme]);
 
   const handleBuild = async () => {
     if (!selectedId) return;

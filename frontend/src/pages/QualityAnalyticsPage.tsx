@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import { BarChart3, CheckCircle2, AlertTriangle, Database, Clock } from 'lucide-react';
 import { dqApi } from '../lib/api';
+import { useTheme } from '../contexts/ThemeContext';
 import {
   Badge,
   CardBody,
@@ -28,7 +29,18 @@ import {
 const PIE_COLORS = ['#B4444C', '#A66E1E', '#7970A6', '#4A6B94'];
 
 export const QualityAnalyticsPage: React.FC = () => {
+  const { theme } = useTheme();
   const [data, setData] = useState<any>(null);
+  const isDark = theme === 'dark';
+  const gridColor = isDark ? '#2A354A' : '#E3DFD7';
+  const tickColor = isDark ? '#94A3B8' : '#586274';
+  const tooltipStyle = {
+    backgroundColor: isDark ? 'rgba(19, 25, 38, 0.94)' : 'rgba(255, 255, 255, 0.95)',
+    borderColor: isDark ? 'rgba(148, 163, 184, 0.2)' : '#E3DFD7',
+    color: isDark ? '#EBF0F8' : '#1F242D',
+    borderRadius: '0.75rem',
+    fontSize: '12px',
+  };
 
   useEffect(() => {
     dqApi.getAnalyticsSummary().then(setData);
@@ -83,11 +95,11 @@ export const QualityAnalyticsPage: React.FC = () => {
           <CardBody className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={charts.quality_by_dimension}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E3DFD7" />
-                <XAxis dataKey="dimension" tick={{ fontSize: 10 }} />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Bar dataKey="average_score" fill="#4A6B94" radius={[6, 6, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+                <XAxis dataKey="dimension" tick={{ fontSize: 10, fill: tickColor }} />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: tickColor }} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Bar dataKey="average_score" fill={isDark ? '#6C99E6' : '#4A6B94'} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardBody>
@@ -105,7 +117,7 @@ export const QualityAnalyticsPage: React.FC = () => {
                     <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
@@ -119,13 +131,13 @@ export const QualityAnalyticsPage: React.FC = () => {
           <CardBody className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={charts.before_and_after}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E3DFD7" />
-                <XAxis dataKey="filename" tick={{ fontSize: 10 }} />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
-                <Tooltip />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+                <XAxis dataKey="filename" tick={{ fontSize: 10, fill: tickColor }} />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: tickColor }} />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Legend />
-                <Bar dataKey="before_score" name="Before" fill="#959EAE" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="after_score" name="After" fill="#2E7D5B" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="before_score" name="Before" fill={isDark ? '#64748B' : '#959EAE'} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="after_score" name="After" fill={isDark ? '#4ACA87' : '#2E7D5B'} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardBody>
@@ -138,13 +150,13 @@ export const QualityAnalyticsPage: React.FC = () => {
           <CardBody className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={charts.processing_history}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E3DFD7" />
-                <XAxis dataKey="date" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+                <XAxis dataKey="date" tick={{ fontSize: 10, fill: tickColor }} />
+                <YAxis tick={{ fontSize: 11, fill: tickColor }} />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Legend />
-                <Line type="monotone" dataKey="completed" stroke="#4A6B94" strokeWidth={2} />
-                <Line type="monotone" dataKey="failed" stroke="#B4444C" strokeWidth={2} />
+                <Line type="monotone" dataKey="completed" stroke={isDark ? '#6C99E6' : '#4A6B94'} strokeWidth={2} />
+                <Line type="monotone" dataKey="failed" stroke={isDark ? '#F06B76' : '#B4444C'} strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
           </CardBody>

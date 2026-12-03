@@ -76,3 +76,38 @@ ex:UntypedNode rdfs:label "No Type" .
     ttl_dl = client.get(f"/api/knowledge-graph/{ds_id}/turtle", headers=headers)
     assert ttl_dl.status_code == 200
     assert "ex:Alice" in ttl_dl.text or "Alice" in ttl_dl.text
+
+
+def test_boolean_column_profiling_assessment_and_repair():
+    """Ensure NumPy 2.x boolean subtract errors never crash profiling, quality assessment, or repairs."""
+    token = client.post("/api/auth/guest").json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    bool_csv = (
+        b"id,active,verified,score,email\n"
+        b"1,true,false,10,alice@example.org\n"
+        b"2,false,true,12,bob@example.org\n"
+        b"3,true,true,11,carol@example.org\n"
+        b"4,false,false,1000,invalid-email\n"
+        b"5,true,false,13,eve@example.org\n"
+    )
+    up = client.post("/api/datasets/upload", headers=headers, files={"files": ("booleans.csv", bool_csv, "text/csv")})
+    assert up.status_code == 201, up.text
+    item = up.json()["uploaded"][0]
+    ds_id = item["dataset"]["id"]
+    assert item["dataset"]["status"] == "PROFILED"
+    assert item["profile"]["profile_summary"]["total_records"] == 5
+
+    # Re-profile endpoint must succeed
+    rp = client.post(f"/api/datasets/{ds_id}/profile", headers=headers)
+    assert rp.status_code == 200, rp.text
+    assert rp.json()["profile"]["profile_summary"]["total_columns"] == 5
+
+    # Quality assessment must succeed cleanly without numpy boolean subtract errors
+    qa = client.post(f"/api/quality/{ds_id}/assess", headers=headers, json={})
+    assert qa.status_code == 200, qa.text
+    assert qa.json()["assessment"]["overall_score"] >= 0
+
+    # Repair pipeline must succeed cleanly
+    rep = client.post(f"/api/repairs/{ds_id}/run", headers=headers)
+    assert rep.status_code == 200, rep.text

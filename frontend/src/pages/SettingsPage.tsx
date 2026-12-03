@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Shield, Cpu, Save } from 'lucide-react';
+import { Shield, Cpu, Save, Sun, Moon } from 'lucide-react';
 import { dqApi } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { Badge, Button, CardBody, CardHeader, GlassCard, PageHeader } from '../components/ui/DesignSystem';
 
 export const SettingsPage: React.FC = () => {
   const { user } = useAuth();
+  const { theme, setTheme } = useTheme();
   const [caps, setCaps] = useState<any>(null);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [provider, setProvider] = useState('ollama');
@@ -185,6 +187,32 @@ export const SettingsPage: React.FC = () => {
             <div className="flex justify-between">
               <span className="text-ink-600">Max Upload Limit</span>
               <span>{caps?.max_upload_mb ?? 100} MB</span>
+            </div>
+            <div className="pt-3 mt-2 border-t border-matte-border/70 flex items-center justify-between gap-3">
+              <div>
+                <span className="font-medium text-ink-800 block">Glassmorphism UI Theme</span>
+                <span className="text-[11px] text-ink-500">Switch between Warm Light Matte &amp; Obsidian Dark Matte</span>
+              </div>
+              <div className="inline-flex rounded-xl border border-matte-border p-0.5 bg-matte-subtle/60">
+                <button
+                  type="button"
+                  onClick={() => setTheme('light')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+                    theme === 'light' ? 'bg-accent-blue text-white shadow-soft-sm' : 'text-ink-600 hover:text-ink-900'
+                  }`}
+                >
+                  <Sun className="w-3 h-3" /> Light
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme('dark')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+                    theme === 'dark' ? 'bg-accent-blue text-white shadow-soft-sm' : 'text-ink-600 hover:text-ink-900'
+                  }`}
+                >
+                  <Moon className="w-3 h-3" /> Dark
+                </button>
+              </div>
             </div>
           </CardBody>
         </GlassCard>
