@@ -78,12 +78,14 @@ export const SettingsPage: React.FC = () => {
                   disabled={!canConfigure}
                   className="w-full rounded-xl border border-matte-border bg-white px-3 py-2"
                 >
-                  <option value="ollama">Ollama (Local / Remote Open-Weight Server)</option>
+                  <option value="auto">Auto Cascade (Ollama → HF Open-Weight Router → Built-in Semantic NLP)</option>
+                  <option value="builtin_nlp">Built-in Open-Source Semantic NLP Engine (CPU, Zero Key)</option>
                   <option value="huggingface_api">Hugging Face Open-Weight Router (Free HF_TOKEN)</option>
+                  <option value="ollama">Ollama (Local / Remote Open-Weight Server)</option>
                 </select>
               </div>
 
-              {provider === 'ollama' ? (
+              {provider === 'ollama' || provider === 'auto' ? (
                 <>
                   <div>
                     <label className="block font-medium text-ink-700 mb-1">Ollama Base URL</label>
@@ -104,7 +106,9 @@ export const SettingsPage: React.FC = () => {
                     />
                   </div>
                 </>
-              ) : (
+              ) : null}
+
+              {(provider === 'huggingface_api' || provider === 'auto') && (
                 <>
                   <div>
                     <label className="block font-medium text-ink-700 mb-1">Open-Weight Hugging Face Model</label>
@@ -120,7 +124,7 @@ export const SettingsPage: React.FC = () => {
                   </div>
                   <div>
                     <label className="block font-medium text-ink-700 mb-1">
-                      Hugging Face Token {hfConfigured && <span className="text-status-success">(Configured)</span>}
+                      Hugging Face Token (Optional in Auto Mode) {hfConfigured && <span className="text-status-success">(Configured)</span>}
                     </label>
                     <input
                       type="password"
@@ -132,6 +136,12 @@ export const SettingsPage: React.FC = () => {
                     />
                   </div>
                 </>
+              )}
+
+              {provider === 'builtin_nlp' && (
+                <div className="p-3 rounded-xl bg-matte-surface border border-matte-border/80 text-[11px] text-ink-700">
+                  Runs 100% locally in-process using open-source <code>scikit-learn</code> TF-IDF cosine retrieval, <code>NetworkX</code> graph topology analytics, and <code>pySHACL</code> rule explanations with zero external API keys.
+                </div>
               )}
 
               {canConfigure && (

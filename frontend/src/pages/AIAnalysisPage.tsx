@@ -96,11 +96,17 @@ export const AIAnalysisPage: React.FC = () => {
               )}
               <div>
                 <p className="font-semibold text-ink-900">
-                  Provider: {aiStatus.provider} · Model: <code>{aiStatus.configured_model}</code> ({aiStatus.model_license})
+                  Provider: {aiStatus.provider}
+                  {aiStatus.active_backend && aiStatus.active_backend !== aiStatus.provider
+                    ? ` (Active Engine: ${aiStatus.active_backend})`
+                    : ''}{' '}
+                  · Model: <code>{aiStatus.configured_model}</code> ({aiStatus.model_license})
                 </p>
                 <p className="text-ink-600 mt-0.5">
                   {aiStatus.available
-                    ? 'Open-weight model endpoint configured and ready.'
+                    ? aiStatus.active_backend === 'builtin-nlp'
+                      ? 'Built-in open-source CPU Semantic NLP & Knowledge Graph synthesizer ready (zero external token needed).'
+                      : 'Open-weight model endpoint configured and ready.'
                     : aiStatus.error || 'Configured open-source model server is unavailable; paid APIs are disabled.'}
                 </p>
               </div>

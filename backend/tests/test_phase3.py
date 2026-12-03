@@ -76,7 +76,27 @@ def test_phase3_ai_honest_unavailable_and_automatic_repairs():
     assert det_run["provider"] == "deterministic-engine"
     assert det_run["response_json"]["is_llm"] is False
 
-    # 5. Token masking check when saving huggingface_api config
+    # 5. Built-in Open-Source Semantic NLP Engine & Auto Cascade work without Ollama/HF_TOKEN
+    client.put("/api/ai/config", headers=headers, json={"provider": "auto"})
+    for task, extra in [
+        ("EXPLAIN_ISSUES", {}),
+        ("ANALYZE_SEMANTICS", {}),
+        ("EXECUTIVE_SUMMARY", {}),
+        ("QA", {"question": "Why did email validation fail?"}),
+    ]:
+        nlp_res = client.post(
+            f"/api/ai/{csv_id}/analyze",
+            headers=headers,
+            json={"task_type": task, **extra},
+        )
+        assert nlp_res.status_code == 200, nlp_res.text
+        nlp_run = nlp_res.json()["run"]
+        assert nlp_run["status"] == "COMPLETED"
+        assert nlp_run["provider"] == "builtin-nlp"
+        assert nlp_run["model_name"] == "sklearn-tfidf+networkx-synthesizer"
+        assert nlp_run["response_json"]["answer"]
+
+    # 6. Token masking check when saving huggingface_api config
     cfg_res = client.put(
         "/api/ai/config",
         headers=headers,

@@ -26,7 +26,7 @@ def _load_structured_dataframe(file_path: Path, fmt: str) -> pd.DataFrame:
     if fmt == "xlsx":
         return pd.read_excel(file_path, engine="openpyxl")
     if fmt == "xls":
-        return pd.read_excel(file_path)
+        return pd.read_excel(file_path, engine="xlrd")
     if fmt in ("json", "jsonld"):
         raw = json.loads(file_path.read_text(encoding="utf-8"))
         if isinstance(raw, list):

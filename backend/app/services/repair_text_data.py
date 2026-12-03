@@ -378,7 +378,7 @@ def _repair_document(
             if y < 50:
                 c.showPage()
                 y = 750
-            c.drawString(48, y, ln[:95])
+            c.drawString(48, y, ln.encode("latin-1", errors="replace").decode("latin-1")[:95])
             y -= 14
         c.save()
         return buf.getvalue(), f"{stem}_cleaned.pdf", "pdf", ops, uncertain
