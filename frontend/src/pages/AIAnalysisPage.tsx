@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { BrainCircuit, Send, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { BrainCircuit, Send, AlertTriangle, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { dqApi } from '../lib/api';
 import { DatasetItem } from '../types';
 import {
@@ -19,6 +20,7 @@ export const AIAnalysisPage: React.FC = () => {
   const [taskType, setTaskType] = useState('EXPLAIN_ISSUES');
   const [question, setQuestion] = useState('');
   const [running, setRunning] = useState(false);
+  const [runningDet, setRunningDet] = useState(false);
 
   useEffect(() => {
     dqApi.getAiStatus().then(setAiStatus);
@@ -51,11 +53,22 @@ export const AIAnalysisPage: React.FC = () => {
     }
   };
 
+  const handleDeterministic = async () => {
+    if (!selectedId) return;
+    setRunningDet(true);
+    try {
+      await dqApi.runDeterministicDiagnostics(selectedId, taskType, taskType === 'QA' ? question : undefined);
+      await loadRuns(selectedId);
+    } finally {
+      setRunningDet(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Generative AI Analysis"
-        subtitle="Configurable open-source AI layer (Ollama / Hugging Face) for issue explanation, semantic diagnostics, and dataset Q&A."
+        subtitle="Configurable open-source AI layer (Ollama / Hugging Face Open-Weight Router) plus deterministic rule diagnostics."
         actions={
           <select
             value={selectedId}
@@ -73,27 +86,41 @@ export const AIAnalysisPage: React.FC = () => {
       />
 
       {aiStatus && (
-        <GlassCard className="p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 text-xs">
-            {aiStatus.available ? (
-              <CheckCircle2 className="w-5 h-5 text-status-success shrink-0" />
-            ) : (
-              <AlertTriangle className="w-5 h-5 text-status-warning shrink-0" />
-            )}
-            <div>
-              <p className="font-semibold text-ink-900">
-                Provider: {aiStatus.provider} · Model: <code>{aiStatus.configured_model}</code> ({aiStatus.model_license})
-              </p>
-              <p className="text-ink-600 mt-0.5">
-                {aiStatus.available
-                  ? 'Local open-source model server reachable and ready.'
-                  : aiStatus.error || 'Configured open-source model server is unavailable; paid APIs are disabled.'}
-              </p>
+        <GlassCard className="p-4 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 text-xs">
+              {aiStatus.available ? (
+                <CheckCircle2 className="w-5 h-5 text-status-success shrink-0" />
+              ) : (
+                <AlertTriangle className="w-5 h-5 text-status-warning shrink-0" />
+              )}
+              <div>
+                <p className="font-semibold text-ink-900">
+                  Provider: {aiStatus.provider} · Model: <code>{aiStatus.configured_model}</code> ({aiStatus.model_license})
+                </p>
+                <p className="text-ink-600 mt-0.5">
+                  {aiStatus.available
+                    ? 'Open-weight model endpoint configured and ready.'
+                    : aiStatus.error || 'Configured open-source model server is unavailable; paid APIs are disabled.'}
+                </p>
+              </div>
             </div>
+            <Badge tone={aiStatus.available ? 'success' : 'warning'}>
+              {aiStatus.available ? 'Model Ready' : 'LLM Unavailable'}
+            </Badge>
           </div>
-          <Badge tone={aiStatus.available ? 'success' : 'warning'}>
-            {aiStatus.available ? 'Model Ready' : 'Model Unavailable'}
-          </Badge>
+          {!aiStatus.available && (
+            <div className="text-[11px] text-ink-600 bg-matte-surface p-3 rounded-xl border border-matte-border/70 flex flex-wrap items-center justify-between gap-2">
+              <span>
+                Tip: In cloud deployment, <code>127.0.0.1:11434</code> refers to the remote server. Switch to{' '}
+                <strong>Hugging Face Open-Weight Router</strong> (free <code>HF_TOKEN</code>) in Settings, or run{' '}
+                <strong>Deterministic Diagnostics</strong> immediately below.
+              </span>
+              <Link to="/settings" className="text-accent-blue font-semibold hover:underline shrink-0">
+                Configure in Settings →
+              </Link>
+            </div>
+          )}
         </GlassCard>
       )}
 
@@ -101,7 +128,7 @@ export const AIAnalysisPage: React.FC = () => {
         <form onSubmit={handleRun} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-medium text-ink-700 mb-1">AI Task</label>
+              <label className="block text-xs font-medium text-ink-700 mb-1">Analysis Task</label>
               <select
                 value={taskType}
                 onChange={(e) => setTaskType(e.target.value)}
@@ -126,9 +153,21 @@ export const AIAnalysisPage: React.FC = () => {
               </div>
             )}
           </div>
-          <Button type="submit" isLoading={running} disabled={!selectedId} leftIcon={<Send className="w-3.5 h-3.5" />}>
-            Run Open-Source AI Inference
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" isLoading={running} disabled={!selectedId} leftIcon={<Send className="w-3.5 h-3.5" />}>
+              Run Open-Source AI Inference
+            </Button>
+            <Button
+              type="button"
+              variant="lavender"
+              isLoading={runningDet}
+              disabled={!selectedId}
+              onClick={handleDeterministic}
+              leftIcon={<ShieldCheck className="w-3.5 h-3.5" />}
+            >
+              Run Deterministic Diagnostics (No LLM Needed)
+            </Button>
+          </div>
         </form>
       </GlassCard>
 
@@ -136,12 +175,12 @@ export const AIAnalysisPage: React.FC = () => {
         <CardHeader>
           <div className="flex items-center gap-2">
             <BrainCircuit className="w-4 h-4 text-accent-lavender" />
-            <h2 className="text-sm font-semibold text-ink-900">AI Model Execution Provenance ({runs.length})</h2>
+            <h2 className="text-sm font-semibold text-ink-900">Analysis & Model Execution Provenance ({runs.length})</h2>
           </div>
         </CardHeader>
         <CardBody className="space-y-3">
           {runs.length === 0 ? (
-            <p className="text-xs text-ink-500">No AI model runs recorded for this dataset yet.</p>
+            <p className="text-xs text-ink-500">No analysis runs recorded for this dataset yet.</p>
           ) : (
             runs.map((run) => (
               <div key={run.id} className="p-4 rounded-xl bg-matte-surface border border-matte-border/80 space-y-2 text-xs">

@@ -11,15 +11,21 @@ export const SettingsPage: React.FC = () => {
   const [provider, setProvider] = useState('ollama');
   const [ollamaUrl, setOllamaUrl] = useState('http://127.0.0.1:11434');
   const [ollamaModel, setOllamaModel] = useState('qwen2.5:7b-instruct');
-  const [hfModel, setHfModel] = useState('Qwen/Qwen2.5-3B-Instruct');
+  const [hfModel, setHfModel] = useState('Qwen/Qwen2.5-7B-Instruct');
+  const [hfToken, setHfToken] = useState('');
+  const [hfConfigured, setHfConfigured] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
 
   useEffect(() => {
     dqApi.capabilities().then(setCaps);
-    dqApi.getAiStatus().then((st) => {
-      if (st?.provider) setProvider(st.provider);
-      if (st?.configured_model && st.provider === 'ollama') setOllamaModel(st.configured_model);
+    dqApi.getAiConfig().then((res) => {
+      const cfg = res?.config || {};
+      if (cfg.provider) setProvider(cfg.provider);
+      if (cfg.ollama_base_url) setOllamaUrl(cfg.ollama_base_url);
+      if (cfg.ollama_model) setOllamaModel(cfg.ollama_model);
+      if (cfg.huggingface_model) setHfModel(cfg.huggingface_model);
+      setHfConfigured(Boolean(cfg.hf_token_configured));
     });
     dqApi.auditLogs().then((res) => setAuditLogs(res.audit_logs || [])).catch(() => {});
   }, []);
@@ -31,12 +37,15 @@ export const SettingsPage: React.FC = () => {
     setSaving(true);
     setSavedMsg('');
     try {
-      await dqApi.updateAiConfig({
+      const res = await dqApi.updateAiConfig({
         provider,
         ollama_base_url: ollamaUrl,
         ollama_model: ollamaModel,
         huggingface_model: hfModel,
+        hf_token: hfToken || undefined,
       });
+      setHfConfigured(Boolean(res?.config?.hf_token_configured));
+      setHfToken('');
       setSavedMsg('Open-source AI model configuration saved.');
     } finally {
       setSaving(false);
@@ -47,7 +56,7 @@ export const SettingsPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Platform Settings & Security"
-        subtitle="Open-source AI model configuration, capability status, RBAC isolation, and security audit trail."
+        subtitle="Open-source AI model configuration, capability status, workspace isolation, and security audit trail."
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -69,37 +78,62 @@ export const SettingsPage: React.FC = () => {
                   disabled={!canConfigure}
                   className="w-full rounded-xl border border-matte-border bg-white px-3 py-2"
                 >
-                  <option value="ollama">Ollama (Local Open-Weight Server)</option>
-                  <option value="huggingface">Hugging Face (Local Transformers)</option>
+                  <option value="ollama">Ollama (Local / Remote Open-Weight Server)</option>
+                  <option value="huggingface_api">Hugging Face Open-Weight Router (Free HF_TOKEN)</option>
                 </select>
               </div>
-              <div>
-                <label className="block font-medium text-ink-700 mb-1">Ollama Base URL</label>
-                <input
-                  value={ollamaUrl}
-                  onChange={(e) => setOllamaUrl(e.target.value)}
-                  disabled={!canConfigure}
-                  className="w-full rounded-xl border border-matte-border bg-white px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-ink-700 mb-1">Ollama Model</label>
-                <input
-                  value={ollamaModel}
-                  onChange={(e) => setOllamaModel(e.target.value)}
-                  disabled={!canConfigure}
-                  className="w-full rounded-xl border border-matte-border bg-white px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-ink-700 mb-1">Hugging Face Fallback Model</label>
-                <input
-                  value={hfModel}
-                  onChange={(e) => setHfModel(e.target.value)}
-                  disabled={!canConfigure}
-                  className="w-full rounded-xl border border-matte-border bg-white px-3 py-2"
-                />
-              </div>
+
+              {provider === 'ollama' ? (
+                <>
+                  <div>
+                    <label className="block font-medium text-ink-700 mb-1">Ollama Base URL</label>
+                    <input
+                      value={ollamaUrl}
+                      onChange={(e) => setOllamaUrl(e.target.value)}
+                      disabled={!canConfigure}
+                      className="w-full rounded-xl border border-matte-border bg-white px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-medium text-ink-700 mb-1">Ollama Model</label>
+                    <input
+                      value={ollamaModel}
+                      onChange={(e) => setOllamaModel(e.target.value)}
+                      disabled={!canConfigure}
+                      className="w-full rounded-xl border border-matte-border bg-white px-3 py-2"
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label className="block font-medium text-ink-700 mb-1">Open-Weight Hugging Face Model</label>
+                    <select
+                      value={hfModel}
+                      onChange={(e) => setHfModel(e.target.value)}
+                      disabled={!canConfigure}
+                      className="w-full rounded-xl border border-matte-border bg-white px-3 py-2"
+                    >
+                      <option value="Qwen/Qwen2.5-7B-Instruct">Qwen/Qwen2.5-7B-Instruct (Apache-2.0)</option>
+                      <option value="mistralai/Mistral-7B-Instruct-v0.3">mistralai/Mistral-7B-Instruct-v0.3 (Apache-2.0)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-medium text-ink-700 mb-1">
+                      Hugging Face Token {hfConfigured && <span className="text-status-success">(Configured)</span>}
+                    </label>
+                    <input
+                      type="password"
+                      value={hfToken}
+                      onChange={(e) => setHfToken(e.target.value)}
+                      placeholder={hfConfigured ? 'Leave blank to keep existing token' : 'hf_...'}
+                      disabled={!canConfigure}
+                      className="w-full rounded-xl border border-matte-border bg-white px-3 py-2"
+                    />
+                  </div>
+                </>
+              )}
+
               {canConfigure && (
                 <Button type="submit" size="sm" isLoading={saving} leftIcon={<Save className="w-3.5 h-3.5" />}>
                   Save Model Settings
@@ -119,7 +153,7 @@ export const SettingsPage: React.FC = () => {
           </CardHeader>
           <CardBody className="space-y-2.5 text-xs">
             <div className="flex justify-between">
-              <span className="text-ink-600">Signed in user</span>
+              <span className="text-ink-600">Active Workspace</span>
               <strong>{user?.email}</strong>
             </div>
             <div className="flex justify-between">

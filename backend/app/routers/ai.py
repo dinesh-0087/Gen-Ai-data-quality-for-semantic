@@ -5,7 +5,13 @@ from pydantic import BaseModel
 
 from ..db import db_session, row_to_dict
 from ..security import enforce_dataset_ownership, get_current_user, require_roles, write_audit_log
-from ..services.ai_engine import check_ai_availability, get_ai_config, run_open_source_ai_task, update_ai_config
+from ..services.ai_engine import (
+    check_ai_availability,
+    get_ai_config,
+    run_deterministic_diagnostics,
+    run_open_source_ai_task,
+    update_ai_config,
+)
 
 router = APIRouter(prefix="/api/ai", tags=["Open-Source Generative AI Engine"])
 
@@ -15,6 +21,7 @@ class AIConfigUpdate(BaseModel):
     ollama_base_url: str | None = None
     ollama_model: str | None = None
     huggingface_model: str | None = None
+    hf_token: str | None = None
     spacy_model: str | None = None
 
 
@@ -40,8 +47,33 @@ def save_ai_config(
     user: dict = Depends(require_roles({"ADMIN", "DATA_STEWARD", "ANALYST"})),
 ):
     updated = update_ai_config(body.model_dump(), user["id"])
-    write_audit_log(user["id"], user["email"], "UPDATE_AI_CONFIG", "system_settings", "ai_config", updated, request)
+    safe_audit = {k: v for k, v in updated.items() if "token" not in k.lower()}
+    write_audit_log(user["id"], user["email"], "UPDATE_AI_CONFIG", "system_settings", "ai_config", safe_audit, request)
     return {"config": updated}
+
+
+@router.post("/{dataset_id}/deterministic-diagnostics")
+def deterministic_diagnostics(
+    dataset_id: str,
+    body: AIAnalyzeRequest,
+    request: Request,
+    user: dict = Depends(require_roles({"ADMIN", "DATA_STEWARD", "ANALYST"})),
+):
+    with db_session() as conn:
+        enforce_dataset_ownership(
+            row_to_dict(conn.execute("SELECT * FROM datasets WHERE id = ?", (dataset_id,)).fetchone()), user
+        )
+    run = run_deterministic_diagnostics(dataset_id, user["id"], body.task_type, body.question)
+    write_audit_log(
+        user["id"],
+        user["email"],
+        "DETERMINISTIC_DIAGNOSTICS",
+        "dataset",
+        dataset_id,
+        {"task_type": body.task_type},
+        request,
+    )
+    return {"run": run}
 
 
 @router.post("/{dataset_id}/analyze")

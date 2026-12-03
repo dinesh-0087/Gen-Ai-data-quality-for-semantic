@@ -134,9 +134,15 @@ export const dqApi = {
 
   // AI Engine
   getAiStatus: () => apiFetch('/api/ai/status'),
+  getAiConfig: () => apiFetch('/api/ai/config'),
   updateAiConfig: (payload: any) => apiFetch('/api/ai/config', { method: 'PUT', body: JSON.stringify(payload) }),
   runAiTask: (datasetId: string, taskType: string, question?: string) =>
     apiFetch(`/api/ai/${datasetId}/analyze`, {
+      method: 'POST',
+      body: JSON.stringify({ task_type: taskType, question }),
+    }),
+  runDeterministicDiagnostics: (datasetId: string, taskType: string, question?: string) =>
+    apiFetch(`/api/ai/${datasetId}/deterministic-diagnostics`, {
       method: 'POST',
       body: JSON.stringify({ task_type: taskType, question }),
     }),

@@ -63,3 +63,27 @@ def test_phase3_ai_honest_unavailable_and_automatic_repairs():
     cleaned_csv = client.get(dl_meta["download_url"]).text
     assert "not-an-email" in cleaned_csv
     assert cleaned_csv.count("alice@example.org") == 1
+
+    # 4. Deterministic Diagnostics (explicitly non-LLM) works without Ollama/HF_TOKEN
+    det_res = client.post(
+        f"/api/ai/{csv_id}/deterministic-diagnostics",
+        headers=headers,
+        json={"task_type": "EXPLAIN_ISSUES"},
+    )
+    assert det_res.status_code == 200, det_res.text
+    det_run = det_res.json()["run"]
+    assert det_run["status"] == "COMPLETED"
+    assert det_run["provider"] == "deterministic-engine"
+    assert det_run["response_json"]["is_llm"] is False
+
+    # 5. Token masking check when saving huggingface_api config
+    cfg_res = client.put(
+        "/api/ai/config",
+        headers=headers,
+        json={"provider": "huggingface_api", "hf_token": "hf_dummy_secret_value"},
+    )
+    assert cfg_res.status_code == 200
+    assert cfg_res.json()["config"]["hf_token_configured"] is True
+    assert "hf_token" not in cfg_res.json()["config"]
+    # Restore default ollama provider for other tests
+    client.put("/api/ai/config", headers=headers, json={"provider": "ollama"})
