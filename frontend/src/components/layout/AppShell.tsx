@@ -18,7 +18,7 @@ import {
   Settings,
   Menu,
   X,
-  LogOut,
+  RefreshCw,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -125,17 +125,17 @@ export const AppShell: React.FC = () => {
             </div>
             {!collapsed && (
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-ink-900 truncate">{user?.full_name}</p>
-                <p className="text-[10px] text-ink-500 truncate">{user?.role}</p>
+                <p className="text-xs font-semibold text-ink-900 truncate">{user?.full_name || 'Public User'}</p>
+                <p className="text-[10px] text-ink-500 truncate">Open Access · {user?.role || 'ANALYST'}</p>
               </div>
             )}
             {!collapsed && (
               <button
-                onClick={logout}
-                className="p-1.5 rounded-lg text-ink-500 hover:text-status-danger hover:bg-status-danger-soft/60"
-                title="Sign out"
+                onClick={() => logout()}
+                className="p-1.5 rounded-lg text-ink-500 hover:text-accent-blue hover:bg-accent-blue-soft/60"
+                title="Start fresh guest workspace"
               >
-                <LogOut className="w-4 h-4" />
+                <RefreshCw className="w-4 h-4" />
               </button>
             )}
           </div>

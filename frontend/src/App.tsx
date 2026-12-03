@@ -20,16 +20,27 @@ import { QualityAnalyticsPage } from './pages/QualityAnalyticsPage';
 import { ReportsExportsPage } from './pages/ReportsExportsPage';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, authError, startGuestSession } = useAuth();
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-xs text-ink-600">
-        Loading Generative AI-Driven Data Quality Assessment Platform...
+        Initializing Open-Access Workspace — Generative AI-Driven Data Quality Assessment for Semantic Web Applications...
       </div>
     );
   }
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
+        <p className="text-sm font-semibold text-ink-900">Backend Connection Pending</p>
+        <p className="text-xs text-ink-600 max-w-md">{authError || 'Could not initialize open-access session.'}</p>
+        <button
+          onClick={() => startGuestSession()}
+          className="px-4 py-2 rounded-xl bg-accent-blue text-white text-xs font-medium"
+        >
+          Retry Connection
+        </button>
+      </div>
+    );
   }
   return <>{children}</>;
 };

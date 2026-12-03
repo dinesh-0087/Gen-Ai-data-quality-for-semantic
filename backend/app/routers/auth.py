@@ -82,6 +82,33 @@ def register(body: RegisterRequest, request: Request):
     return {"token": token, "user": user}
 
 
+@router.post("/guest", status_code=201)
+def create_guest_session(request: Request):
+    """Create an isolated open-access guest workspace session with no login required."""
+    uid = str(uuid.uuid4())
+    short = uid.split("-")[0]
+    email = f"guest-{short}@public.semanticdq.local"
+    now = utc_now()
+    random_pw = hash_password(str(uuid.uuid4()))
+
+    with db_session() as conn:
+        conn.execute(
+            """
+            INSERT INTO user_profiles (id, email, password_hash, full_name, role, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'ANALYST', 'ACTIVE', ?, ?)
+            """,
+            (uid, email, random_pw, f"Public User ({short})", now, now),
+        )
+        user = row_to_dict(
+            conn.execute(
+                "SELECT id, email, full_name, role, status, created_at FROM user_profiles WHERE id = ?", (uid,)
+            ).fetchone()
+        )
+    token = create_access_token(user)  # type: ignore[arg-type]
+    write_audit_log(uid, email, "GUEST_SESSION", "user_profile", uid, {"open_access": True}, request)
+    return {"token": token, "user": user}
+
+
 @router.get("/me")
 def me(user: dict = Depends(get_current_user)):
     return {"user": user}

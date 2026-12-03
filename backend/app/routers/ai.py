@@ -37,7 +37,7 @@ def read_ai_config(_user: dict = Depends(get_current_user)):
 def save_ai_config(
     body: AIConfigUpdate,
     request: Request,
-    user: dict = Depends(require_roles({"ADMIN", "DATA_STEWARD"})),
+    user: dict = Depends(require_roles({"ADMIN", "DATA_STEWARD", "ANALYST"})),
 ):
     updated = update_ai_config(body.model_dump(), user["id"])
     write_audit_log(user["id"], user["email"], "UPDATE_AI_CONFIG", "system_settings", "ai_config", updated, request)

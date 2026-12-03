@@ -92,6 +92,7 @@ export const dqApi = {
   capabilities: () => apiFetch('/api/capabilities'),
 
   // Auth
+  guestSession: () => apiFetch('/api/auth/guest', { method: 'POST' }),
   login: (email: string, password: string) =>
     apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   register: (payload: { email: string; password: string; full_name: string; role?: string }) =>

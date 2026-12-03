@@ -24,7 +24,7 @@ export const SettingsPage: React.FC = () => {
     dqApi.auditLogs().then((res) => setAuditLogs(res.audit_logs || [])).catch(() => {});
   }, []);
 
-  const canConfigure = user?.role === 'ADMIN' || user?.role === 'DATA_STEWARD';
+  const canConfigure = user?.role === 'ADMIN' || user?.role === 'DATA_STEWARD' || user?.role === 'ANALYST';
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();

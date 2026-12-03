@@ -117,3 +117,25 @@ def test_phase1_auth_upload_validation_profiling_and_isolation():
     admin_list = client.get("/api/datasets", headers={"Authorization": f"Bearer {admin_token}"})
     assert admin_list.status_code == 200
     assert len(admin_list.json()["datasets"]) >= 4
+
+
+def test_open_access_guest_session_no_login_required():
+    g1 = client.post("/api/auth/guest")
+    assert g1.status_code == 201, g1.text
+    t1 = g1.json()["token"]
+    assert g1.json()["user"]["role"] == "ANALYST"
+
+    g2 = client.post("/api/auth/guest")
+    assert g2.status_code == 201
+    t2 = g2.json()["token"]
+
+    up = client.post(
+        "/api/datasets/upload",
+        headers={"Authorization": f"Bearer {t1}"},
+        files={"files": ("public.csv", b"a,b\n1,2\n", "text/csv")},
+    )
+    assert up.status_code == 201
+    ds_id = up.json()["uploaded"][0]["dataset"]["id"]
+
+    # Isolated per public visitor
+    assert client.get(f"/api/datasets/{ds_id}", headers={"Authorization": f"Bearer {t2}"}).status_code == 403
